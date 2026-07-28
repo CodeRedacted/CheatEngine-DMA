@@ -1,5 +1,6 @@
 #include <list>
 #include <map>
+#include <mutex>
 
 #include "hooks.h"
 #include "DMALibrary/Memory/Memory.h"
@@ -50,22 +51,34 @@ namespace Hooks
 	}
 
 	std::map<int, std::pair<uint64_t, std::list<c_memory_region<vad_info>>>> region_cache;
+	std::mutex region_cache_mut;
 
 	bool VirtualQueryImpl_(uintptr_t lpAddress, c_memory_region<vad_info>* ret)
 	{
+		// Single fast-path: take the cache mutex for the duration of the
+		// lookup-or-refill so concurrent callbacks (e.g. from the new
+		// xref scan) see a consistent snapshot.
+		std::lock_guard<std::mutex> lock(region_cache_mut);
+
 		if (region_cache.find(mem.current_process.PID) != region_cache.end())
 		{
 			auto&& [time, region] = region_cache[mem.current_process.PID];
 			if (GetTickCount() - time > 1000)
 			{
-				auto&& new_region = get_memory_region();
+				// Drop the lock during the slow VMMDLL_Map_GetVad call to
+				// avoid long mutex holds, then re-check and re-insert.
+				region_cache_mut.unlock();
+				auto new_region = get_memory_region();
+				region_cache_mut.lock();
 				region_cache.erase(mem.current_process.PID);
 				region_cache.insert({mem.current_process.PID, {GetTickCount(), new_region}});
 			}
 		}
 		else
 		{
-			auto&& new_region = get_memory_region();
+			region_cache_mut.unlock();
+			auto new_region = get_memory_region();
+			region_cache_mut.lock();
 			region_cache.insert({mem.current_process.PID, std::pair(GetTickCount(), new_region)});
 		}
 		auto regions = region_cache[mem.current_process.PID].second;

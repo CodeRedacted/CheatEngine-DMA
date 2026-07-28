@@ -1,8 +1,13 @@
 #pragma once
 #include <cstdint>
+#include <list>
+#include <map>
+#include <mutex>
 
 #include "CheatEngine/cepluginsdk.h"
 #include <TlHelp32.h>
+#include "Memory/vad.h"
+#include "Memory/memmy.h"
 
 namespace Hooks
 {
@@ -11,6 +16,13 @@ namespace Hooks
 		KernelMode,
 		UserMode,
 	};
+
+	// Shared across the plugin: the cache of VAD regions per attached
+	// process, the mutex that protects it, and the public accessor that
+	// the new Features (dumper / xref) consume.
+	extern std::map<int, std::pair<uint64_t, std::list<c_memory_region<vad_info>>>> region_cache;
+	extern std::mutex region_cache_mut;
+	extern std::list<c_memory_region<vad_info>> get_memory_region();
 
 	inline void* detour_function(void* pSource, void* pDestination)
 	{
