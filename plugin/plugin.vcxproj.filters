@@ -6,6 +6,9 @@
     <ClCompile Include="Hooks\process.cpp" />
     <ClCompile Include="Hooks\module.cpp" />
     <ClCompile Include="Hooks\threads.cpp" />
+    <ClCompile Include="Features\dumper.cpp" />
+    <ClCompile Include="Features\xref.cpp" />
+    <ClCompile Include="Debugger\dma_debugger.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Memory\memmy.h" />

@@ -13,6 +13,8 @@
 #include "Hooks/hooks.h"
 #include "Memory/vad.h"
 #include "Memory/memmy.h"
+#include "Features/Features.h"
+#include "Debugger/dma_debugger.h"
 
 int PointerReassignmentPluginID = -1;
 int MainMenuPluginID = -1;
@@ -165,6 +167,13 @@ BOOL __stdcall CEPlugin_InitializePlugin(PExportedFunctions ef, int pluginid)
 	init1.callbackroutine = mainmenuplugin;
 	ef->RegisterFunction(pluginid, ptMainMenu, &init1);
 	printf("Initialized Methicc's CE DMA plugin\n");
+
+	// New right-click-menu entries on the Memory View (Dumper + Xref)
+	// and the debugger-event observer so CE's debug pipeline routes
+	// events through us.
+	Features::InitAndRegister(ef, pluginid);
+	DMADebugger::InitAndRegister(ef, pluginid);
+
 	Exported = *ef;
 	return TRUE;
 }
